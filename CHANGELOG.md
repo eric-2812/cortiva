@@ -2,6 +2,25 @@
 
 Every version is its own release on GitHub. Each version's section below is what its release notes say.
 
+## 0.17.0-beta — 3 Dec 2026
+
+### A new look: liquid glass
+- **The first screen has a new design.** Each choice under "What are you connecting?" is now a wide, rounded glass bubble. Coloured light shows softly through it from behind.
+- **The edges of each bubble bend what is behind them, like a lens.** This only shows in Chrome, Edge and the Windows app. Other browsers show the same frosted glass without the bend.
+- **Buttons across the app are glass too.** This includes the header, the tabs, the setup list, Record, Slate and the chips. The selected tab is a glass lozenge.
+- **A soft light follows your pointer** over any glass button.
+- **Buttons squash a little when you press them** and spring back when you let go.
+- **Smoother corners.** Buttons, fields and menus have continuous-curve ("G2") corners, without the sharp step where a straight edge meets a round one.
+- The "Pick up where you left off" card is glass as well.
+
+### Accessibility
+- If your system is set to **reduce transparency**, the bubbles and buttons are solid, with no see-through glass and no coloured light behind them.
+- If it's set to **reduce motion**, the light behind the first screen doesn't move in, and buttons don't squash when pressed.
+- Every bubble can be reached with Tab and shows a clear focus ring.
+
+### Known limits
+- The smoother G2 corners need a recent Chrome or Edge, or the Windows app. Other browsers show ordinary rounded corners.
+
 ## 0.16.0-beta — 27 Nov 2026
 
 ### Faster everywhere

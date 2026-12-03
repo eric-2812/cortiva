@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { restoreFolder, restoreSettings, startSaving } from './engine/persist'
+import { startGlass } from './glass'
 // Fonts ship with the app (no request to Google on start-up, and they work offline).
 import './fonts.css'
 import './styles.css'
@@ -10,6 +11,7 @@ import './styles.css'
 restoreSettings()
 void restoreFolder()
 startSaving()
+startGlass()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

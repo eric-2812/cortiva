@@ -3105,74 +3105,7 @@ span.strip-name {
   color: var(--text-2);
 }
 
-.welcome-src {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--line);
-}
-
-.welcome-src li {
-  display: flex;
-}
-
-.welcome-src button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 64px;
-  padding: 12px 14px;
-  border: 0;
-  background: var(--panel);
-  color: var(--text-2);
-  text-align: left;
-  transition: background-color 0.12s;
-}
-
-.welcome-src button:hover {
-  background: var(--panel-2);
-}
-
-.welcome-src button:active {
-  background: var(--panel-3);
-}
-
-.welcome-src button > svg:first-child {
-  flex: none;
-  color: var(--text);
-}
-
-.welcome-src span {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-}
-
-.welcome-src b {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.welcome-go {
-  flex: none;
-  color: var(--text-3);
-  transform: rotate(-90deg);
-  transition: transform 0.12s ease-out;
-}
-
-.welcome-src button:hover .welcome-go {
-  transform: rotate(-90deg) translateY(2px);
-  color: var(--text);
-}
+/* the source bubbles themselves are in "liquid glass" at the end of this file */
 
 /* ---------------------------------------------------------------- devices: camera families */
 
@@ -3191,18 +3124,7 @@ span.strip-name {
   flex-wrap: wrap;
 }
 
-/* buttons step on hover, press on click */
-.btn:active:not(:disabled),
-.tbtn:active:not(:disabled),
-.chip:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
 @media (max-width: 760px) {
-  .welcome-src {
-    grid-template-columns: 1fr;
-  }
-
   /* Phones: notices sit under the header, clear of the bottom tab bar. */
   .toasts {
     top: calc(52px + env(safe-area-inset-top, 0px));
@@ -3548,5 +3470,422 @@ span.strip-name {
 
   .card-row select {
     grid-column: 1 / -1;
+  }
+}
+
+/* ================================================================ liquid glass
+ * Controls are glass: a faint sheen from above, a lit rim, and a soft light that follows the
+ * pointer (--gx / --gy, set by glass.ts). Their corners are G2 — curvature that flows into the
+ * straight edges instead of meeting them (corner-shape: squircle) — with plain round corners in
+ * browsers without it. The welcome screen's source bubbles are the full effect: stretched
+ * capsules of frosted glass over soft studio lights, bending the light at their rims.
+ */
+
+:root {
+  --g2: 7px;
+  --g2-lg: 10px;
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.015) 55%, rgba(255, 255, 255, 0));
+  --glass-light: radial-gradient(90% 160% at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0) 60%);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-edge-hi: rgba(255, 255, 255, 0.2);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* squircle corners look tighter at the same radius, so they get a larger one */
+@supports (corner-shape: squircle) {
+  :root {
+    --g2: 11px;
+    --g2-lg: 18px;
+  }
+}
+
+:is(.btn, .chip, .tbtn, .rec, .tc, .hdr-dest, .hdr-nav button, .tabs button, .seg, .icon-btn, .welcome-restore, .setup-nav button, .inp, select, .field input) {
+  corner-shape: squircle;
+  border-radius: var(--g2);
+}
+
+.seg button {
+  corner-shape: squircle;
+  border-radius: calc(var(--g2) - 2px);
+}
+
+.welcome-restore {
+  border-radius: var(--g2-lg);
+}
+
+/* ---------------------------------------------------------------- glass buttons */
+
+:is(.btn, .tbtn, .rec, .hdr-dest) {
+  border-color: var(--glass-edge);
+  background-color: #1d1d21;
+  background-image: var(--glass-sheen);
+  box-shadow: var(--glass-rim), 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.3s var(--spring);
+}
+
+:is(.btn, .tbtn, .rec, .hdr-dest, .chip):hover:not(:disabled) {
+  border-color: var(--glass-edge-hi);
+  background-image: var(--glass-light), var(--glass-sheen);
+}
+
+.btn:hover:not(:disabled) {
+  background-color: #26262b;
+}
+
+/* a press gives like a drop of liquid, and springs back */
+:is(.btn, .tbtn, .rec, .chip, .hdr-dest, .hdr-nav button, .tabs button, .seg button):active:not(:disabled) {
+  transform: scale(var(--sx, 0.96), 0.92);
+  transition-duration: 0.08s;
+}
+
+/* tall rows give less, so they don't look squashed */
+.setup-nav button:active {
+  transform: scale(0.985, 0.96);
+  transition-duration: 0.08s;
+}
+
+.btn-primary {
+  border-color: rgba(255, 255, 255, 0.9);
+  background-color: #ececef;
+  background-image: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0) 70%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0, 0, 0, 0.14), 0 4px 16px -4px rgba(255, 255, 255, 0.18);
+  color: #09090b;
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: #fff;
+  background-color: #fff;
+  background-image: radial-gradient(90% 160% at var(--gx, 50%) var(--gy, 0%), #fff, rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, #fff, #e8e8ec);
+}
+
+.btn-ghost {
+  border-color: transparent;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.06);
+  box-shadow: var(--glass-rim);
+}
+
+.btn-danger {
+  border-color: rgba(239, 68, 68, 0.38);
+  background-color: rgba(239, 68, 68, 0.07);
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--red);
+  background-color: var(--red-bg);
+}
+
+.rec:hover {
+  border-color: rgba(239, 68, 68, 0.7);
+}
+
+.rec.is-rec {
+  border-color: #f87171;
+  background-color: var(--red);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 0 18px -2px rgba(239, 68, 68, 0.55);
+}
+
+.chip {
+  border-color: var(--glass-edge);
+  background-image: var(--glass-sheen);
+  box-shadow: var(--glass-rim);
+  transition:
+    border-color 0.15s,
+    transform 0.3s var(--spring);
+}
+
+.chip.is-on {
+  border-color: rgba(255, 255, 255, 0.85);
+  background-image: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0) 70%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+}
+
+.icon-btn:hover {
+  background-color: rgba(255, 255, 255, 0.07);
+  box-shadow: var(--glass-rim);
+}
+
+/* the page tabs, the setup sections, the add-a-device tabs and segmented controls: the chosen one
+   is a glass lozenge */
+:is(.hdr-nav button, .tabs button, .seg button, .setup-nav button) {
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    color 0.15s,
+    transform 0.3s var(--spring);
+}
+
+:is(.hdr-nav button, .tabs button, .seg button, .setup-nav button):hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+:is(.hdr-nav button, .tabs button, .seg button, .setup-nav button).is-on {
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: var(--glass-light), var(--glass-sheen);
+  box-shadow: var(--glass-rim), inset 0 0 0 1px var(--glass-edge);
+  color: var(--hi);
+}
+
+.tabs {
+  gap: 4px;
+  padding-bottom: 8px;
+}
+
+.tabs button {
+  border-bottom: 0;
+}
+
+.seg {
+  border-color: var(--glass-edge);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------------------------------------------------------------- welcome: the source bubbles */
+
+.welcome {
+  position: relative;
+  isolation: isolate;
+}
+
+.welcome-lights {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* a fine dot grid the glass can blur and bend */
+.welcome-lights::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+
+.welcome-lights i {
+  position: absolute;
+  width: 44vmax;
+  height: 32vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.32;
+  /* the lights glide in once and then hold still: moving lights would make every bubble redraw
+     its glass on every frame */
+  animation: welcome-lights 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.welcome-lights i:nth-child(1) {
+  top: 18%;
+  left: 2%;
+  background: #dc2626;
+}
+
+.welcome-lights i:nth-child(2) {
+  top: 34%;
+  right: 0;
+  background: #2563eb;
+  animation-delay: 0.15s;
+}
+
+.welcome-lights i:nth-child(3) {
+  bottom: -6%;
+  left: 30%;
+  background: #d97706;
+  opacity: 0.24;
+  animation-delay: 0.3s;
+}
+
+@keyframes welcome-lights {
+  from {
+    opacity: 0;
+    transform: translate3d(-5vmax, 4vmax, 0) scale(0.85);
+  }
+}
+
+/* the source list runs wider than the text above it, so each bubble can stretch out */
+.welcome-inner:has(.welcome-src) {
+  width: min(880px, 100%);
+}
+
+.welcome-src {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome-src li {
+  display: flex;
+}
+
+.welcome-src button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 14px 8px 8px;
+  border: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(70% 180% at var(--gx, 30%) var(--gy, -40%), rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.025));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.06),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 12px 32px -10px rgba(0, 0, 0, 0.7);
+  color: var(--text-2);
+  text-align: left;
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  transition:
+    transform 0.4s var(--spring),
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+/* Chromium: the rim bends the dots and lights behind it, like a lens (glass.ts) */
+.welcome-src button.has-lens {
+  backdrop-filter: blur(1.5px) var(--glass-lens) blur(9px) saturate(180%);
+}
+
+.welcome-src button:hover {
+  transform: translateY(-1px);
+  background-color: rgba(255, 255, 255, 0.03);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 16px 36px -10px rgba(0, 0, 0, 0.75);
+}
+
+/* pressed: the bubble gives a little, like liquid, and springs back */
+.welcome-src button:active {
+  transform: scale(0.985, 0.94);
+  transition-duration: 0.1s;
+}
+
+.welcome-src button:focus-visible {
+  outline: 2px solid var(--hi);
+  outline-offset: 3px;
+}
+
+.welcome-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: var(--hi);
+}
+
+.welcome-txt {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.welcome-src b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hi);
+}
+
+.welcome-src small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #c4c4cc;
+}
+
+.welcome-go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: var(--text-2);
+  transition:
+    transform 0.4s var(--spring),
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.welcome-go svg {
+  transform: rotate(-90deg);
+}
+
+.welcome-src button:hover .welcome-go {
+  transform: translateX(3px);
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--hi);
+}
+
+.welcome-restore.glass {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 12px 32px -10px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+}
+
+@media (max-width: 760px) {
+  .welcome-src {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-lights i {
+    animation: none;
+  }
+
+  .welcome-src button,
+  .welcome-go,
+  :is(.btn, .tbtn, .rec, .chip, .hdr-dest, .hdr-nav button, .tabs button, .seg button) {
+    transition-property: background-color, border-color, box-shadow, color;
+  }
+
+  :is(.btn, .tbtn, .rec, .chip, .hdr-dest, .hdr-nav button, .tabs button, .seg button, .welcome-src button):active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* "reduce transparency": solid surfaces, nothing seen through them */
+@media (prefers-reduced-transparency: reduce) {
+  .welcome-lights {
+    display: none;
+  }
+
+  .welcome-src button,
+  .welcome-src button.has-lens,
+  .welcome-restore.glass {
+    background: var(--panel-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

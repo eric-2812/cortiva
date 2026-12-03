@@ -1,6 +1,7 @@
 import { Icon } from './components/Icon'
 import { audio } from './engine/audio'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { watchLenses } from './glass'
 import { describe, loadSaved, restoreDevices } from './engine/persist'
 import { store, useStore, type AddTab } from './store'
 
@@ -34,6 +35,8 @@ function Welcome() {
   const [saved] = useState(loadSaved)
   const [restoring, setRestoring] = useState(false)
   const hasDevices = !!saved && saved.cams.length + saved.mics.length > 0
+  const main = useRef<HTMLElement>(null)
+  useEffect(() => watchLenses(main.current), [hasDevices])
   // Fetch the control room while the person reads this screen, so it opens at once.
   useEffect(() => {
     const t = setTimeout(() => void import('./components/Shell'), 1200)
@@ -47,7 +50,13 @@ function Welcome() {
     store.set({ started: true, page: 'live' })
   }
   return (
-    <main className="welcome">
+    <main className="welcome" ref={main}>
+      {/* soft studio lights behind the glass */}
+      <div className="welcome-lights" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </div>
       <div className="welcome-inner">
         <div className="hdr-brand">
           <span className="mark" aria-hidden>
@@ -64,7 +73,7 @@ function Welcome() {
           timecode, ready for a multicam edit.
         </p>
         {hasDevices && (
-          <div className="welcome-restore">
+          <div className="welcome-restore glass">
             <div>
               <b>Pick up where you left off</b>
               <small>
@@ -80,13 +89,17 @@ function Welcome() {
         <ul className="welcome-src">
           {SOURCES.map((s) => (
             <li key={s.tab}>
-              <button onClick={() => open(s.tab)}>
-                <Icon name={s.icon} size={18} />
-                <span>
+              <button className="glass-lens" onClick={() => open(s.tab)}>
+                <span className="welcome-ico" aria-hidden>
+                  <Icon name={s.icon} size={18} />
+                </span>
+                <span className="welcome-txt">
                   <b>{s.title}</b>
                   <small>{s.how}</small>
                 </span>
-                <Icon name="chevron" size={14} className="welcome-go" />
+                <span className="welcome-go" aria-hidden>
+                  <Icon name="chevron" size={14} />
+                </span>
               </button>
             </li>
           ))}
@@ -95,13 +108,17 @@ function Welcome() {
         <ul className="welcome-src">
           {SOUND.map((s) => (
             <li key={s.title}>
-              <button onClick={() => open(s.tab)}>
-                <Icon name={s.icon} size={18} />
-                <span>
+              <button className="glass-lens" onClick={() => open(s.tab)}>
+                <span className="welcome-ico" aria-hidden>
+                  <Icon name={s.icon} size={18} />
+                </span>
+                <span className="welcome-txt">
                   <b>{s.title}</b>
                   <small>{s.how}</small>
                 </span>
-                <Icon name="chevron" size={14} className="welcome-go" />
+                <span className="welcome-go" aria-hidden>
+                  <Icon name="chevron" size={14} />
+                </span>
               </button>
             </li>
           ))}
