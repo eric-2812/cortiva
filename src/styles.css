@@ -3667,15 +3667,6 @@ span.strip-name {
   pointer-events: none;
 }
 
-/* a fine dot grid the glass can blur and bend */
-.welcome-lights::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-}
-
 .welcome-lights i {
   position: absolute;
   width: 44vmax;

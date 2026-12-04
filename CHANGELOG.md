@@ -2,6 +2,11 @@
 
 Every version is its own release on GitHub. Each version's section below is what its release notes say.
 
+## 0.17.1-beta — 4 Dec 2026
+
+### Changed
+- The first screen no longer has the grid of small dots behind the glass bubbles. Only the soft coloured light shows through.
+
 ## 0.17.0-beta — 3 Dec 2026
 
 ### A new look: liquid glass

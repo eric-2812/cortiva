@@ -8,7 +8,9 @@ Whenever the owner asks to improve, fix, add or change anything in the app, fini
 publishing a **new** GitHub release — never re-publish or overwrite an existing one.
 
 1. Bump `version` in `package.json` to the next beta: `0.1.0-beta` → `0.2.0-beta` → `0.3.0-beta` …
-   (a release is named from it: `0.2.0-beta` → "Cortiva beta 0.2"). Run `npm i --package-lock-only`
+   (a release is named from it: `0.2.0-beta` → "Cortiva beta 0.2"). When the owner asks for a small
+   "0.xx.1" release, bump the patch instead: `0.17.0-beta` → `0.17.1-beta` ("Cortiva beta 0.17.1").
+   Run `npm i --package-lock-only`
    so `package-lock.json` matches.
 2. Add a section at the top of `CHANGELOG.md`, headed `## <version> — <date>`, saying **in English**,
    in plain words for the person using the app, what changed (new things, fixes, known limits).
