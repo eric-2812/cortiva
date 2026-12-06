@@ -29,6 +29,8 @@ interface SavedCam {
 
 interface SavedMic {
   deviceId?: string
+  /** One input of a two-input audio interface. */
+  input?: number
   label: string
   name: string
   gain: number
@@ -92,7 +94,7 @@ function snapshot(s: State): SavedSetup {
       })),
     mics: s.channels
       .filter((c) => c.kind === 'mic')
-      .map((c) => ({ deviceId: c.deviceId, label: c.detail, name: c.name, gain: c.gain, pan: c.pan, muted: c.muted, delay: c.delay, fx: c.fx, afv: num(c.afv) })),
+      .map((c) => ({ deviceId: c.deviceId, input: c.input, label: c.detail, name: c.name, gain: c.gain, pan: c.pan, muted: c.muted, delay: c.delay, fx: c.fx, afv: num(c.afv) })),
   }
 }
 
@@ -218,7 +220,7 @@ export async function restoreDevices(v: SavedSetup) {
       continue
     }
     try {
-      const id = await addMic(dev)
+      const id = await addMic(dev, typeof m.input === 'number' ? m.input : undefined)
       const patch: Partial<AudioChannel> = {
         name: m.name,
         gain: m.gain,

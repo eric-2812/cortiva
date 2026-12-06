@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BT_HINT,
   addMic,
+  addMicInputs,
   addScreen,
   addUrlCamera,
   addWebcam,
@@ -12,6 +13,7 @@ import {
   listDevices,
   mediaSupported,
   scanBluetooth,
+  testMic,
   unlockDevices,
 } from '../engine/devices'
 import { bleSupported, forgetRemote, pairGoPro, pairSony, reconnectRemote, remotePhoto, setRemoteRecording } from '../engine/bluecams'
@@ -26,7 +28,9 @@ const TABS: { id: AddTab; label: string; icon: string }[] = [
   { id: 'iphone', label: 'iPhone', icon: 'phone' },
   { id: 'gopro', label: 'GoPro', icon: 'cam' },
   { id: 'sony', label: 'Sony Alpha', icon: 'camera' },
-  { id: 'mirrorless', label: 'Canon · Nikon · Fuji · Lumix', icon: 'camera' },
+  { id: 'mirrorless', label: 'Canon · Nikon · Fuji · Lumix · OM', icon: 'camera' },
+  { id: 'action', label: 'DJI · Insta360 · OBSBOT', icon: 'cam' },
+  { id: 'studio', label: 'Blackmagic · NDI · OBS', icon: 'screen' },
   { id: 'phone', label: 'Android / Wi-Fi', icon: 'wifi' },
   { id: 'url', label: 'IP camera', icon: 'network' },
   { id: 'bluetooth', label: 'Bluetooth', icon: 'bluetooth' },
@@ -132,6 +136,53 @@ function UsbTab() {
   )
 }
 
+/** A live level for each input of a microphone that isn't in the mixer yet. */
+function MicTest({ device, onError }: { device: MediaDeviceInfo; onError: (e: unknown) => void }) {
+  const [on, setOn] = useState(false)
+  const [inputs, setInputs] = useState(1)
+  const bars = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!on) return
+    let probe: Awaited<ReturnType<typeof testMic>> | null = null
+    let raf = 0
+    let gone = false
+    testMic(device)
+      .then((p) => {
+        if (gone) return p.stop()
+        probe = p
+        setInputs(p.read().length)
+        const tick = () => {
+          p.read().forEach((v, i) => (bars.current?.children[i] as HTMLElement | undefined)?.style.setProperty('--lvl', v.toFixed(3)))
+          raf = requestAnimationFrame(tick)
+        }
+        raf = requestAnimationFrame(tick)
+      })
+      .catch((e) => {
+        setOn(false)
+        onError(e)
+      })
+    return () => {
+      gone = true
+      cancelAnimationFrame(raf)
+      probe?.stop()
+    }
+  }, [on, device])
+  return (
+    <>
+      {on && (
+        <span className="mic-test" ref={bars} role="img" aria-label={inputs > 1 ? 'Live level of inputs 1 and 2' : 'Live level'}>
+          {Array.from({ length: inputs }, (_, i) => (
+            <i key={i} data-in={inputs > 1 ? i + 1 : undefined} />
+          ))}
+        </span>
+      )}
+      <button className={`btn btn-sm btn-ghost ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={() => setOn(!on)} title="Hear nothing, just see its level: talk into it to find out which mic this is">
+        {on ? 'Stop test' : 'Test'}
+      </button>
+    </>
+  )
+}
+
 /** Every audio input the computer sees: each becomes a mixer channel and its own recorded file. */
 function MicTab() {
   const { mics, unlocked, refresh } = useDevices()
@@ -150,18 +201,24 @@ function MicTab() {
       setBusy(null)
     }
   }
+  // "Default" and "Communications" are the same mics again under another name.
+  const real = mics.filter((m) => m.deviceId !== 'default' && m.deviceId !== 'communications')
+  const listed = real.length ? real : mics
+  const fresh = listed.filter((m) => m.label && !usedMics.includes(m.label))
   return (
     <div className="tab-body">
       <p className="lead">Each microphone gets its own channel in the mixer and its own audio file in every take. Cameras don’t bring their sound by themselves — add their mic here if you want it.</p>
       <ul className="steps">
         <li>
-          <b>USB microphones and audio interfaces</b> (XLR mics through a Focusrite, Zoom, Rodecaster…): plug in and add them below.
+          <b>USB microphones and audio interfaces</b> (XLR mics through a Focusrite, Zoom, Rodecaster…): plug in and add them below. For an interface with two mics, press <b>2 inputs</b>: input 1
+          and input 2 become two separate mics, each with its own fader and file.
         </li>
         <li>
-          <b>Wireless lavs</b> (RØDE Wireless GO, DJI Mic, Hollyland…): plug the receiver into the computer with USB-C; it shows up as a microphone.
+          <b>Wireless lavs</b> (RØDE Wireless GO, DJI Mic, Hollyland…): plug the receiver into the computer with USB-C; it shows up as a microphone. A receiver set to split (stereo) mode
+          puts each transmitter on its own input — use <b>2 inputs</b> for it too.
         </li>
         <li>
-          <b>Camera audio</b>: a Sony in USB streaming mode or a capture card also appears here as a microphone.
+          <b>Camera audio</b>: a camera streaming over USB or a capture card also appears here as a microphone.
         </li>
         <li>
           <b>Bluetooth headsets and mics</b>: pair them in your computer’s Bluetooth settings first — see the Bluetooth tab.
@@ -176,25 +233,50 @@ function MicTab() {
         </button>
       )}
       {error && <p className="note bad">{error}</p>}
-      <h4>
-        Microphones <span className="count">{mics.length}</span>
-      </h4>
+      <div className="dev-head">
+        <h4>
+          Microphones <span className="count">{listed.length}</span>
+        </h4>
+        {unlocked && fresh.length > 1 && (
+          <button
+            className="btn btn-sm"
+            disabled={busy !== null}
+            onClick={() =>
+              run('all', async () => {
+                for (const m of fresh) await addMic(m).catch((e) => setError(errorText(e)))
+              })
+            }
+          >
+            {busy === 'all' ? 'Adding…' : `Add all ${fresh.length}`}
+          </button>
+        )}
+      </div>
+      <p className="hint">Press Test and talk: the bar that moves shows which mic it is. Nothing is heard or recorded while testing.</p>
       <ul className="dev-list">
-        {mics.map((m, i) => {
+        {listed.map((m, i) => {
           const label = m.label || `Microphone ${i + 1}`
           const added = usedMics.includes(m.label)
           return (
-            <li key={m.deviceId || i}>
+            <li key={m.deviceId || i} className="mic-row">
               <Icon name="mic" />
               <span className="dev-name">{label}</span>
               <LinkBadge link={guessLink(label)} />
-              <button className="btn btn-sm" disabled={!unlocked || added || busy === m.deviceId} onClick={() => run(m.deviceId, () => addMic(m))}>
+              {unlocked && <MicTest device={m} onError={(e) => setError(errorText(e))} />}
+              <button
+                className="btn btn-sm"
+                disabled={!unlocked || added || busy !== null}
+                title="Input 1 and input 2 of an audio interface or a wireless receiver in split mode, as two separate mics"
+                onClick={() => run(m.deviceId + ':2', () => addMicInputs(m))}
+              >
+                {busy === m.deviceId + ':2' ? 'Opening…' : '2 inputs'}
+              </button>
+              <button className="btn btn-sm" disabled={!unlocked || added || busy !== null} onClick={() => run(m.deviceId, () => addMic(m))}>
                 {added ? 'In mixer' : busy === m.deviceId ? 'Opening…' : 'Add'}
               </button>
             </li>
           )
         })}
-        {!mics.length && <li className="dev-empty">{unlocked ? 'No microphones found. Plug one in — the list updates by itself.' : 'Allow access to see your microphones.'}</li>}
+        {!listed.length && <li className="dev-empty">{unlocked ? 'No microphones found. Plug one in — the list updates by itself.' : 'Allow access to see your microphones.'}</li>}
       </ul>
     </div>
   )
@@ -581,10 +663,18 @@ function SonyTab() {
   )
 }
 
-type Brand = 'canon' | 'nikon' | 'fujifilm' | 'lumix'
+interface BrandInfo {
+  label: string
+  match: RegExp
+  what: string
+  steps: ReactNode[]
+  note: string
+}
+
+type Brand = 'canon' | 'nikon' | 'fujifilm' | 'lumix' | 'om'
 
 /** How each brand's cameras get their picture into a computer: built-in webcam mode, the maker's app, or HDMI. */
-const BRANDS: Record<Brand, { label: string; match: RegExp; what: string; steps: ReactNode[]; note: string }> = {
+const BRANDS: Record<Brand, BrandInfo> = {
   canon: {
     label: 'Canon',
     match: /canon|eos/i,
@@ -643,14 +733,118 @@ const BRANDS: Record<Brand, { label: string; match: RegExp; what: string; steps:
     ],
     note: 'Panasonic labels its webcam software a beta without support; the built-in webcam mode or HDMI are more reliable.',
   },
+  om: {
+    label: 'OM System',
+    match: /om system|om-system|olympus|om-1|om-3|om-5|om-d/i,
+    what: 'OM System camera',
+    steps: [
+      <>
+        OM-1, OM-1 Mark II, OM-5 and newer, with up-to-date firmware: connect by USB and choose <b>Webcam</b> when the camera asks how to use the connection. No software needed.
+      </>,
+      <>
+        Older Olympus OM-D and PEN models: install <b>OM-D Webcam</b> (beta) from OM System’s website and connect by USB.
+      </>,
+      <>For full quality, use clean HDMI out into a capture card (then add it from “USB & capture”).</>,
+    ],
+    note: 'The webcam software for older models is a beta; the built-in webcam mode or HDMI are more reliable.',
+  },
 }
 
-function MirrorlessTab() {
-  const [brand, setBrand] = useState<Brand>('canon')
-  const b = BRANDS[brand]
+/** Action, 360 and AI-tracking cameras that become a USB webcam. */
+const ACTION: Record<'dji' | 'insta360' | 'obsbot', BrandInfo> = {
+  dji: {
+    label: 'DJI',
+    match: /dji|osmo/i,
+    what: 'DJI camera',
+    steps: [
+      <>
+        Osmo Pocket 3, Osmo Action 4, Osmo Action 5 Pro and other recent Osmo cameras: connect the camera’s USB-C port to the computer and choose <b>Webcam</b> on the camera’s screen when it
+        asks. No software needed.
+      </>,
+      <>The same cable powers the camera, so it can run for a whole shoot. Turn off auto power-off in the camera’s settings.</>,
+      <>A DJI Mic receiver plugged in with USB-C shows up in the Microphones tab.</>,
+    ],
+    note: 'In webcam mode the camera sends up to 1080p and can’t record to its card at the same time.',
+  },
+  insta360: {
+    label: 'Insta360',
+    match: /insta ?360/i,
+    what: 'Insta360 camera',
+    steps: [
+      <>Insta360 Link and Link 2: plug them in by USB — they are ordinary webcams. Their zoom, pan and tilt appear in Cortiva’s camera settings when the camera reports them.</>,
+      <>
+        X3, X4 and Ace Pro series: connect by USB and choose <b>Webcam</b> when the camera asks how to use the connection (on some models, set the USB mode to Webcam in the settings first).
+      </>,
+      <>Use the Insta360 Link Controller app if you want its AI tracking; the picture still comes into Cortiva as usual.</>,
+    ],
+    note: 'An action or 360 camera in webcam mode can’t record to its card at the same time.',
+  },
+  obsbot: {
+    label: 'OBSBOT',
+    match: /obsbot/i,
+    what: 'OBSBOT camera',
+    steps: [
+      <>Tiny, Tiny 2, Meet and Tail Air: plug them in by USB and add them below. No software needed for the picture.</>,
+      <>
+        Their motorised pan and tilt, and zoom, appear in Cortiva’s camera settings when the camera reports them. Chrome and Edge ask once for permission to move the camera.
+      </>,
+      <>Tail Air over the network: turn on its NDI output and bring it in through NDI (see “Blackmagic · NDI · OBS”).</>,
+    ],
+    note: 'Turn AI tracking on or off in OBSBOT Center or with the camera’s gestures; Cortiva still gets the picture either way.',
+  },
+}
+
+/** Studio gear and apps whose picture reaches the browser as a webcam. */
+const STUDIO: Record<'blackmagic' | 'ndi' | 'obs', BrandInfo> = {
+  blackmagic: {
+    label: 'Blackmagic',
+    match: /blackmagic|decklink|atem|ultrastudio|intensity|web presenter/i,
+    what: 'Blackmagic device',
+    steps: [
+      <>ATEM Mini switchers: their USB-C port is a webcam. Plug it in and add it below to bring in the ATEM’s program output.</>,
+      <>
+        DeckLink, UltraStudio and Intensity capture devices: install <b>Desktop Video</b> from Blackmagic’s website; their inputs then appear as cameras.
+      </>,
+      <>Blackmagic cinema cameras (Pocket 4K and 6K, Cinema Camera 6K, URSA): send clean HDMI or SDI out into one of these, or into any capture card.</>,
+    ],
+    note: 'A DeckLink or UltraStudio input only shows a picture when the signal matches the format it’s set to in Desktop Video Setup. If an input doesn’t appear in the list, use an ATEM Mini or a USB capture card instead.',
+  },
+  ndi: {
+    label: 'NDI',
+    match: /\bndi\b|newtek/i,
+    what: 'NDI source',
+    steps: [
+      <>
+        Browsers can’t receive NDI on their own. Install the free <b>NDI Tools</b> and open <b>NDI Webcam</b> (called Virtual Input in older versions).
+      </>,
+      <>Choose the NDI source in it: a PTZ camera, an OBSBOT Tail Air, a phone running an NDI camera app, or another computer.</>,
+      <>It then appears as a camera called “NDI Webcam” — add it below.</>,
+    ],
+    note: 'NDI adds a little delay; line it up with the other cameras with the camera’s sync delay.',
+  },
+  obs: {
+    label: 'OBS & other apps',
+    match: /obs virtual|obs-camera|vmix|wirecast|virtual ?cam/i,
+    what: 'virtual camera',
+    steps: [
+      <>
+        OBS Studio: press <b>Start Virtual Camera</b>. It appears as “OBS Virtual Camera” — add it below.
+      </>,
+      <>Use it for anything a browser can’t open itself: RTSP and SRT streams, NDI, capture devices with their own drivers, or a whole OBS scene.</>,
+      <>vMix, Wirecast and other video apps with a virtual webcam output work the same way.</>,
+    ],
+    note: 'A virtual camera adds the delay of the app in between; line it up with the camera’s sync delay.',
+  },
+}
+
+/** A camera family: pick the brand, follow its steps, add what the computer already sees. */
+function BrandTab<K extends string>({ brands, label, tips }: { brands: Record<K, BrandInfo>; label: string; tips?: ReactNode }) {
+  const keys = Object.keys(brands) as K[]
+  const [brand, setBrand] = useState<K>(keys[0])
+  const b = brands[brand]
   return (
     <div className="tab-body">
-      <Seg label="Camera brand" value={brand} options={(Object.keys(BRANDS) as Brand[]).map((k) => ({ v: k, label: BRANDS[k].label }))} onChange={setBrand} />
+      <Seg label={label} value={brand} options={keys.map((k) => ({ v: k, label: brands[k].label }))} onChange={setBrand} />
       <h4>Picture into Cortiva</h4>
       <ol className="steps">
         {b.steps.map((step, i) => (
@@ -658,14 +852,28 @@ function MirrorlessTab() {
         ))}
       </ol>
       <Detected match={b.match} what={b.what} mics />
-      <h4>Tips for long shoots</h4>
-      <ul className="steps">
-        <li>Power it from the mains (dummy battery or USB-C power) and turn off auto power-off.</li>
-        <li>For HDMI, turn off the on-screen info on the HDMI output so the picture is clean.</li>
-        <li>A camera streaming over USB usually can’t record to its own card at the same time; with HDMI it can.</li>
-      </ul>
+      {tips}
       <p className="hint">{b.note} Camera settings show up here only when the camera reports them to the computer; most cameras in webcam mode don’t.</p>
     </div>
+  )
+}
+
+function MirrorlessTab() {
+  return (
+    <BrandTab
+      brands={BRANDS}
+      label="Camera brand"
+      tips={
+        <>
+          <h4>Tips for long shoots</h4>
+          <ul className="steps">
+            <li>Power it from the mains (dummy battery or USB-C power) and turn off auto power-off.</li>
+            <li>For HDMI, turn off the on-screen info on the HDMI output so the picture is clean.</li>
+            <li>A camera streaming over USB usually can’t record to its own card at the same time; with HDMI it can.</li>
+          </ul>
+        </>
+      }
+    />
   )
 }
 
@@ -814,6 +1022,8 @@ export function DevicesSection() {
         {tab === 'gopro' && <GoProTab />}
         {tab === 'sony' && <SonyTab />}
         {tab === 'mirrorless' && <MirrorlessTab />}
+        {tab === 'action' && <BrandTab key="action" brands={ACTION} label="Camera brand" />}
+        {tab === 'studio' && <BrandTab key="studio" brands={STUDIO} label="Device or app" />}
         {tab === 'phone' && <PhoneTab />}
         {tab === 'url' && <UrlTab />}
         {tab === 'bluetooth' && <BluetoothTab />}

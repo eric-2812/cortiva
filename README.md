@@ -45,7 +45,7 @@ Controls appear only when the camera supports them, driven through the browser's
 
 ## Connecting devices
 
-### iPhone, GoPro, Sony, Canon, Nikon, Fujifilm and Lumix
+### iPhone, GoPro, Sony, Canon, Nikon, Fujifilm, Lumix and OM System
 
 | Camera | Picture into Cortiva | Recording on the camera |
 | --- | --- | --- |
@@ -56,14 +56,27 @@ Controls appear only when the camera supports them, driven through the browser's
 | **Nikon** (Z / DSLR) | Z6III (fw 2.0+), Z f, Z50II: “USB streaming (UVC/UAC)”; others through Nikon Webcam Utility; or clean HDMI | — |
 | **Fujifilm** (X / GFX) | Newer models: connection mode “USB WEBCAM”; older: FUJIFILM X Webcam; or clean HDMI | — |
 | **Panasonic Lumix** | Newer models: USB mode “PC (Webcam)”; older: LUMIX Webcam Software (beta); or clean HDMI | — |
+| **OM System / Olympus** | OM-1, OM-1 Mark II, OM-5 and newer: USB “Webcam”; older OM-D and PEN: OM-D Webcam (beta); or clean HDMI | — |
 
 Bluetooth control needs Chrome or Edge (Mac, Windows, ChromeOS, Android). The Sony protocol is the one Sony's RMT-P1BT remote uses, documented by the community and confirmed on the a7 III and ZV-1F; it has not been tested on an a7 IV yet.
+
+### Action, 360 and studio cameras
+
+| Camera or device | Picture into Cortiva |
+| --- | --- |
+| **DJI** (Osmo Pocket 3, Osmo Action 4 / 5 Pro…) | USB-C “Webcam” mode, up to 1080p (not while recording to the card) |
+| **Insta360** (Link, Link 2, X3, X4, Ace Pro) | Link webcams over USB; X and Ace Pro in USB “Webcam” mode |
+| **OBSBOT** (Tiny, Tiny 2, Meet, Tail Air) | USB webcams; their pan, tilt and zoom appear in the camera settings when reported |
+| **Blackmagic** | ATEM Mini's USB-C webcam output; DeckLink / UltraStudio / Intensity inputs through Desktop Video; cinema cameras through HDMI/SDI into those or a capture card |
+| **NDI** | Through NDI Tools' NDI Webcam, which shows an NDI source as a webcam |
+| **OBS, vMix, Wirecast** | Their virtual camera (for RTSP, SRT, NDI or whole scenes) |
 
 ### Everything else
 
 | How | What |
 | --- | --- |
 | **USB & built-in** | Webcams, HDMI/SDI capture cards, USB mics and interfaces. |
+| **Microphones** | Every audio input the computer sees. **Test** shows a mic's level before adding it; **2 inputs** splits an audio interface (or a wireless receiver in split mode) into two mics, each with its own channel and file; **Add all** adds every mic at once. In the mixer, quick-start presets (Voice, Lav, Broadcast, Interview, Music) and a clip light for each mic. |
 | **Android / any phone over Wi-Fi** | Scan a QR code. The phone becomes a camera + mic with a tally border, remote zoom/torch/flip, a synced timecode display, and local recording. Video goes peer-to-peer over WebRTC. |
 | **IP camera** | MJPEG / MP4 / HLS URL. RTSP isn't supported in browsers, so restream it through OBS. |
 | **Bluetooth** | Paired Bluetooth mics/headsets; BLE accessories with their battery level. |

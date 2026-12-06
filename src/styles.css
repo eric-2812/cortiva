@@ -3880,3 +3880,89 @@ span.strip-name {
     backdrop-filter: none;
   }
 }
+
+/* ---------------------------------------------------------------- microphones */
+
+/* a chosen preset, a running test */
+.btn.is-on {
+  border-color: rgba(255, 255, 255, 0.5);
+  background-color: rgba(255, 255, 255, 0.14);
+  color: var(--hi);
+}
+
+.mic-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mic-row {
+  flex-wrap: wrap;
+}
+
+/* live level of a mic being tested: one bar per input */
+.mic-test {
+  display: grid;
+  gap: 3px;
+  width: 84px;
+}
+
+.mic-test i {
+  --lvl: 0;
+  position: relative;
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mic-test i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--green) 0 75%, var(--amber) 75% 90%, var(--red) 90%);
+  clip-path: inset(0 calc((1 - var(--lvl)) * 100%) 0 0);
+}
+
+.mic-test i[data-in]::after {
+  content: attr(data-in);
+  position: absolute;
+  right: 2px;
+  top: -1px;
+  font: 600 6px/1 var(--mono);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+@media (max-width: 560px) {
+  .mic-row .dev-name {
+    flex-basis: calc(100% - 90px);
+  }
+}
+
+/* the clip light under each mixer channel */
+.strip-read {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.clip {
+  padding: 1px 4px;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-3);
+  font: 600 8px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.clip.is-on {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+}

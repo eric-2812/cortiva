@@ -2,6 +2,26 @@
 
 Every version is its own release on GitHub. Each version's section below is what its release notes say.
 
+## 0.18.0-beta — 6 Dec 2026
+
+### More cameras
+- **DJI, Insta360 and OBSBOT** have their own place on the first screen and in Setup → Devices. There are steps for each: Osmo Pocket 3 and Osmo Action in webcam mode, Insta360 Link, X and Ace Pro, and OBSBOT Tiny, Meet and Tail Air. Cortiva finds the camera once it's plugged in.
+- **Blackmagic, NDI and OBS** have one too. You can bring in an ATEM Mini's USB output, DeckLink and UltraStudio inputs, NDI sources through NDI Tools, and the virtual cameras of OBS, vMix and Wirecast. That last option also covers RTSP and SRT streams.
+- **OM System** (and Olympus) joins Canon, Nikon, Fujifilm and Lumix.
+
+### Better microphones
+- **Test a mic before you add it.** Press Test next to any microphone and talk: a live level shows which mic it is and that it gets sound. You don't hear anything, and nothing is recorded.
+- **Two mics on one audio interface become two mics.** Press **2 inputs** on an interface such as a Focusrite or a Zoom. Input 1 and input 2 then each get their own channel, fader, processing and recorded file. The same works for a wireless lav receiver in split (stereo) mode. Cortiva remembers which input each mic is when you restore your setup.
+- **Add all**: adds every microphone the computer sees in one go.
+- **Quick-start presets** in each mic's settings: Flat, Voice, Lav, Broadcast, Interview and Music. Each sets the low cut, EQ, compressor and gate as a starting point, and keeps your trim.
+- **Clip light** on every mixer channel. It lights up red when a mic hits full level and distorts, and stays lit until you click it, so you notice even if you looked away.
+- Removing a mic now lets go of it, so the computer's microphone-in-use light turns off.
+- The microphone list no longer shows the "Default" and "Communications" entries, which are the same mics again under another name.
+
+### Known limits
+- Browsers only pass on the first two inputs of an audio interface, so **2 inputs** splits inputs 1 and 2. Interfaces with more inputs give the rest only through their own software.
+- In webcam mode, most action and mirrorless cameras send up to 1080p and can't record to their card at the same time.
+
 ## 0.17.1-beta — 4 Dec 2026
 
 ### Changed

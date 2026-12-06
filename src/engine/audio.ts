@@ -19,7 +19,15 @@ interface Strip {
   analyser: AnalyserNode
   buf: Float32Array<ArrayBuffer>
   source?: MediaStreamAudioSourceNode
+  /** Picks one input of a two-input device (an audio interface's input 1 or 2). */
+  pick?: ChannelSplitterNode
+  stream?: MediaStream
   tap?: MediaStreamAudioDestinationNode
+}
+
+/** How many inputs a microphone's track carries (an audio interface with two inputs gives 2). */
+export function inputsOf(stream: MediaStream) {
+  return (stream.getAudioTracks()[0]?.getSettings().channelCount as number | undefined) ?? 1
 }
 
 /**
@@ -123,21 +131,64 @@ class AudioEngine {
     return s
   }
 
-  addStream(id: string, stream: MediaStream) {
+  /** `input` takes only that input (0 or 1) of a two-input device, as a mono channel. */
+  addStream(id: string, stream: MediaStream, input?: number) {
     if (this.strips.has(id)) this.remove(id)
     const s = this.strip(id)
+    s.stream = stream
     s.source = this.ctx!.createMediaStreamSource(stream)
-    s.source.connect(s.delay)
+    if (input === undefined) s.source.connect(s.delay)
+    else {
+      s.pick = this.ctx!.createChannelSplitter(2)
+      s.source.connect(s.pick)
+      s.pick.connect(s.delay, input)
+    }
   }
 
-  remove(id: string) {
+  /** `release`: also let go of the device (its tracks stop) once no other channel uses it. */
+  remove(id: string, release = false) {
     const s = this.strips.get(id)
     if (!s) return
     s.source?.disconnect()
+    s.pick?.disconnect()
     s.comp.disconnect()
     s.noiseGate.disconnect()
     s.panner.disconnect()
     this.strips.delete(id)
+    if (release && s.stream && ![...this.strips.values()].some((o) => o.stream === s.stream)) s.stream.getAudioTracks().forEach((t) => t.stop())
+  }
+
+  /** Highest sample of a channel's input (after trim, before the fader): 1 = full scale. */
+  inputPeak(id: string) {
+    const s = this.strips.get(id)
+    if (!s) return 0
+    return AudioEngine.rms(s.gateMeter, s.gateBuf).peak
+  }
+
+  /**
+   * Levels of a microphone that isn't in the mixer, to test it before adding it: one value per
+   * input (0..1, meter scale). Nothing is heard or recorded.
+   */
+  probe(stream: MediaStream) {
+    const ctx = this.ensure()
+    const src = ctx.createMediaStreamSource(stream)
+    const n = Math.min(2, inputsOf(stream))
+    const split = ctx.createChannelSplitter(2)
+    src.connect(split)
+    const meters = Array.from({ length: n }, (_, i) => {
+      const a = ctx.createAnalyser()
+      a.fftSize = 1024
+      split.connect(a, i)
+      return { a, buf: new Float32Array(1024) }
+    })
+    return {
+      read: () => meters.map((m) => AudioEngine.toMeter(AudioEngine.rms(m.a, m.buf).peak)),
+      stop: () => {
+        src.disconnect()
+        split.disconnect()
+        stream.getTracks().forEach((t) => t.stop())
+      },
+    }
   }
 
   /** Push fader / mute / solo / AFV / master values into the graph. */

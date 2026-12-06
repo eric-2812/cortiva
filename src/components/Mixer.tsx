@@ -85,7 +85,12 @@ function Strip({ ch }: { ch: AudioChannel }) {
   const sources = useStore((s) => s.sources)
   const anySolo = useStore((s) => s.channels.some((c) => c.solo))
   const afvOpen = useStore((s) => !ch.afv || s.program === ch.afv)
-  const meter = useMeter(ch.id, () => [audio.level(ch.id)])
+  // The clip light latches when the input reaches full scale, until it's clicked.
+  const clip = useRef<HTMLButtonElement>(null)
+  const meter = useMeter(ch.id, () => {
+    if (audio.inputPeak(ch.id) >= 0.99) clip.current?.classList.add('is-on')
+    return [audio.level(ch.id)]
+  })
   const dim = ch.muted || (anySolo && !ch.solo) || !afvOpen
 
   return (
@@ -94,6 +99,7 @@ function Strip({ ch }: { ch: AudioChannel }) {
         <input className="strip-name" value={ch.name} onChange={(e) => updateChannel(ch.id, { name: e.target.value })} aria-label="Channel name" />
         <span className="strip-meta" title={ch.detail}>
           <Icon name={ch.link} size={11} /> {LINK_LABEL[ch.link]}
+          {ch.input !== undefined && ` · In ${ch.input + 1}`}
           {ch.battery !== undefined && <Battery level={ch.battery} />}
         </span>
         <button
@@ -109,7 +115,17 @@ function Strip({ ch }: { ch: AudioChannel }) {
         <canvas ref={meter} width={10} height={150} className="meter" aria-hidden />
         <Fader value={ch.gain} max={1.5} unity={1} onChange={(gain) => updateChannel(ch.id, { gain })} label={`${ch.name} level`} valueText={`${db(ch.gain)} dB`} />
       </div>
-      <output className="strip-db">{db(ch.gain)} dB</output>
+      <div className="strip-read">
+        <output className="strip-db">{db(ch.gain)} dB</output>
+        <button
+          ref={clip}
+          className="clip"
+          onClick={(e) => e.currentTarget.classList.remove('is-on')}
+          title="Lights up when this mic hits full level and distorts: turn down the gain on the mic or interface, or the Trim. Click to clear."
+        >
+          Clip
+        </button>
+      </div>
       <input
         className="pan"
         type="range"

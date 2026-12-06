@@ -155,6 +155,8 @@ export interface AudioChannel {
   name: string
   /** The browser's id for a local microphone (to reopen it next time). */
   deviceId?: string
+  /** Only this input (0 = input 1, 1 = input 2) of a two-input audio interface. */
+  input?: number
   link: Link
   detail: string
   kind: 'mic' | 'phone' | 'screen'

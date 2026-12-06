@@ -1,6 +1,6 @@
 import { addChannel, addSource, store, toast, uid, updateSettings, updateSource } from '../store'
 import { DEFAULT_FX, DEFAULT_SETTINGS, type CamSettings, type RawCap, type AudioChannel, type HwCaps, type Link, type VideoSource } from '../types'
-import { audio } from './audio'
+import { audio, inputsOf } from './audio'
 import { sendToPhone } from './phone'
 import { video } from './video'
 
@@ -315,32 +315,79 @@ export async function addWebcam(device: MediaDeviceInfo, quality: '720' | '1080'
   return src.id
 }
 
-export async function addMic(device: MediaDeviceInfo): Promise<string> {
-  audio.ensure()
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { deviceId: { exact: device.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+/** Open a microphone as it is: no echo cancelling, noise suppression or automatic gain. */
+function openMic(device: MediaDeviceInfo, inputs: boolean) {
+  return navigator.mediaDevices.getUserMedia({
+    audio: {
+      deviceId: { exact: device.deviceId },
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+      // Ask for both inputs of a two-input audio interface (a one-input mic just gives one).
+      ...(inputs ? { channelCount: { ideal: 2 } } : {}),
+    },
   })
+}
+
+/** A mixer channel for one microphone, or for one input (0 or 1) of an audio interface. */
+function micChannel(device: MediaDeviceInfo, stream: MediaStream, input?: number) {
   const label = device.label || 'Microphone'
   const link = guessLink(label)
   // Browsers report the input buffer latency; Bluetooth adds its own codec delay on top.
   const base = ((stream.getAudioTracks()[0].getSettings() as { latency?: number }).latency ?? 0.01) * 1000
   const ch = newChannel({
-    name: shortName(label),
+    // The input goes first, so it still shows when a mixer strip cuts the name short.
+    name: input === undefined ? shortName(label) : `In ${input + 1} · ${shortName(label)}`.slice(0, 28),
     deviceId: device.deviceId,
+    input,
     kind: 'mic',
     link,
     detail: label,
     latency: Math.round(base + (link === 'bluetooth' ? 160 : 5)),
     latencyKind: 'estimated',
   })
-  audio.addStream(ch.id, stream)
+  audio.addStream(ch.id, stream, input)
   stream.getAudioTracks()[0].addEventListener('ended', () => {
     store.set((s) => ({ channels: s.channels.map((c) => (c.id === ch.id ? { ...c, status: 'lost' } : c)) }))
     toast(`${ch.name} disconnected`, 'bad')
   })
   addChannel(ch)
+  return ch
+}
+
+/** Add a microphone as one channel, or only one input (0 or 1) of a two-input audio interface. */
+export async function addMic(device: MediaDeviceInfo, input?: number): Promise<string> {
+  audio.ensure()
+  const stream = await openMic(device, input !== undefined)
+  if (input !== undefined && input >= inputsOf(stream)) {
+    stream.getTracks().forEach((t) => t.stop())
+    throw new Error(`${device.label || 'This microphone'} has only one input`)
+  }
+  const ch = micChannel(device, stream, input)
   toast(`${ch.name} added to the mixer`, 'good')
   return ch.id
+}
+
+/**
+ * Add inputs 1 and 2 of an audio interface as two separate mics, each with its own channel and file.
+ * A device with only one input is added as one mic.
+ */
+export async function addMicInputs(device: MediaDeviceInfo): Promise<string[]> {
+  audio.ensure()
+  const stream = await openMic(device, true)
+  if (inputsOf(stream) < 2) {
+    const ch = micChannel(device, stream)
+    toast(`${ch.name} has one input, so it was added as one mic`, 'info')
+    return [ch.id]
+  }
+  const ids = [0, 1].map((i) => micChannel(device, stream, i).id)
+  toast(`Inputs 1 and 2 of ${shortName(device.label || 'the interface')} added as two mics`, 'good')
+  return ids
+}
+
+/** Listen to a microphone without adding it, to see which one it is and that it gets sound. */
+export async function testMic(device: MediaDeviceInfo) {
+  return audio.probe(await openMic(device, true))
 }
 
 export async function addScreen() {
@@ -499,7 +546,8 @@ export function removeSource(id: string) {
 }
 
 export function removeChannel(id: string) {
-  audio.remove(id)
+  // A microphone is let go of when its last channel goes, so the computer's mic light turns off.
+  audio.remove(id, store.get().channels.find((c) => c.id === id)?.kind === 'mic')
   store.set((s) => ({ channels: s.channels.filter((c) => c.id !== id) }))
 }
 

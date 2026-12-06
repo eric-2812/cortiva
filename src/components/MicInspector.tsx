@@ -9,6 +9,42 @@ import { Row, Section, Seg, Slide, Switch } from './ui'
 const db = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)} dB`
 const hz = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)} kHz` : `${Math.round(v)} Hz`)
 
+/** Starting points for common mics. Every value not listed is the flat default. */
+const PRESETS: { name: string; what: string; fx: Partial<ChannelFx> }[] = [
+  { name: 'Flat', what: 'No processing: the mic as it is', fx: {} },
+  {
+    name: 'Voice',
+    what: 'A presenter or host on a handheld or desk mic: low cut, a little clarity, gentle compression',
+    fx: { hpf: true, hpfFreq: 80, eqMid: -1.5, eqMidFreq: 350, eqHigh: 2, comp: true, compThreshold: -20, compRatio: 3 },
+  },
+  {
+    name: 'Lav',
+    what: 'A clip-on mic on clothing: cuts rumble and chest boom, adds back the air the shirt takes away',
+    fx: { hpf: true, hpfFreq: 100, eqMid: -3, eqMidFreq: 250, eqHigh: 4, comp: true, compThreshold: -22, compRatio: 3 },
+  },
+  {
+    name: 'Broadcast',
+    what: 'A close, full, even voice for podcasts and talk shows, with a gate to hush the room between words',
+    fx: { hpf: true, hpfFreq: 70, eqLow: 2, eqMid: -2, eqMidFreq: 400, eqHigh: 3, comp: true, compThreshold: -24, compRatio: 4, gate: true, gateThreshold: -50 },
+  },
+  {
+    name: 'Interview',
+    what: 'Two or more people on mics in one room: a gate keeps each mic quiet while the others talk',
+    fx: { hpf: true, hpfFreq: 90, eqMid: -1.5, eqMidFreq: 300, eqHigh: 2, comp: true, compThreshold: -20, compRatio: 3, gate: true, gateThreshold: -45 },
+  },
+  {
+    name: 'Music',
+    what: 'Instruments, singing or a room mic: only a light low cut and soft compression, to keep the dynamics',
+    fx: { hpf: true, hpfFreq: 40, comp: true, compThreshold: -12, compRatio: 2 },
+  },
+]
+
+/** Whether the processing matches a preset (ignoring trim and polarity). */
+function sameFx(fx: ChannelFx, p: Partial<ChannelFx>) {
+  const want: ChannelFx = { ...DEFAULT_FX, ...p }
+  return (Object.keys(want) as (keyof ChannelFx)[]).every((k) => k === 'trim' || k === 'phase' || want[k] === fx[k])
+}
+
 function setFx(ch: AudioChannel, patch: Partial<ChannelFx>) {
   updateChannel(ch.id, { fx: { ...ch.fx, ...patch } })
 }
@@ -75,6 +111,17 @@ export function MicInspector() {
         <Row label="Recorded to its own file">
           <span className="ro-wrap">{recMics ? 'Yes — after this processing, before the fader' : 'No — turn on in Setup → Recording'}</span>
         </Row>
+      </Section>
+
+      <Section id="mic-preset" title="Quick start">
+        <p className="hint">A starting point for this mic’s processing. Trim and polarity stay as they are; fine-tune below.</p>
+        <div className="mic-presets">
+          {PRESETS.map((p) => (
+            <button key={p.name} className={`btn btn-sm ${sameFx(fx, p.fx) ? 'is-on' : ''}`} title={p.what} onClick={() => setFx(ch, { ...DEFAULT_FX, ...p.fx, trim: fx.trim, phase: fx.phase })}>
+              {p.name}
+            </button>
+          ))}
+        </div>
       </Section>
 
       <Section id="mic-eq" title="Low cut & EQ">
