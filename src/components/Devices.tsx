@@ -20,7 +20,7 @@ import { bleSupported, forgetRemote, pairGoPro, pairSony, reconnectRemote, remot
 import { joinUrl, onRoomStatus, openRoom, type RoomStatus } from '../engine/phone'
 import { store, toast, useStore, type AddTab } from '../store'
 import { Icon, LinkBadge } from './Icon'
-import { Seg, Switch } from './ui'
+import { OnCardTag, Seg, Switch } from './ui'
 
 const TABS: { id: AddTab; label: string; icon: string }[] = [
   { id: 'usb', label: 'Cameras (USB & capture)', icon: 'usb' },
@@ -518,7 +518,7 @@ function RemoteList({ kind }: { kind: 'gopro' | 'sony' }) {
         <li key={r.id} className="remote">
           <Icon name="bluetooth" />
           <span className="dev-name">
-            {r.name}
+            {r.name} <OnCardTag />
             <small>
               <span className={`status status-${r.status === 'connected' ? 'live' : r.status}`}>{r.status}</span>
               {r.battery !== undefined && ` · ${r.battery}% battery`}
@@ -969,9 +969,11 @@ function Connected() {
               <td className="mono">—</td>
               <td>
                 <b>{r.name}</b>
-                <small>Records on its own card{r.follow ? ' with REC' : ''}</small>
+                <small>No picture here · its video stays on its card{r.follow ? ' · starts with REC' : ''}</small>
               </td>
-              <td className="hide-sm">{r.kind === 'gopro' ? 'GoPro' : 'Sony'} (card)</td>
+              <td className="hide-sm">
+                <OnCardTag />
+              </td>
               <td className="hide-sm">
                 <LinkBadge link="bluetooth" />
               </td>

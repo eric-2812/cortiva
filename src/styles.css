@@ -3966,3 +3966,85 @@ span.strip-name {
   color: #fff;
   box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
 }
+
+/* ---------------------------------------------------------------- cameras that record only on their card */
+
+.tag-card {
+  gap: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background: var(--amber-bg);
+  color: #fcd34d;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.oncard-bar {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), transparent);
+}
+
+.oncard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.oncard-why {
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+
+.oncard-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oncard-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--panel-2);
+  font-size: 12px;
+}
+
+.oncard-list li.is-down {
+  opacity: 0.6;
+}
+
+.oncard-list .t-rec {
+  position: static;
+}
+
+.oncard-state {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.oncard-th {
+  padding-top: 14px;
+  color: var(--text-2);
+  font-weight: 500;
+  text-align: left;
+}
+
+.oncard-th .tag {
+  margin-right: 6px;
+}
+
+.oncard-rows td small {
+  overflow: visible;
+  max-width: none;
+  white-space: normal;
+}

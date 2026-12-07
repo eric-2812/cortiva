@@ -227,10 +227,10 @@ export function freeNumber(sources: VideoSource[]) {
 }
 
 let toastId = 1
-export function toast(text: string, tone: Toast['tone'] = 'info') {
+export function toast(text: string, tone: Toast['tone'] = 'info', ms = 4200) {
   const id = toastId++
   store.set((s) => ({ toasts: [...s.toasts, { id, text, tone }].slice(-4) }))
-  setTimeout(() => store.set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 4200)
+  setTimeout(() => store.set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), ms)
 }
 
 export function uid(prefix: string) {

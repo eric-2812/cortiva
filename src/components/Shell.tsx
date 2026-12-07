@@ -76,7 +76,7 @@ function RecButton() {
           ? `${runTC(nowMs() - since, fps)} · ${fmtBytes(recorder.totalBytes())}`
           : blocked
             ? 'No camera'
-            : `${armed} cam${armed === 1 ? '' : 's'} armed${onCard ? ` · ${onCard} on card` : ''}`}
+            : `${armed} cam${armed === 1 ? '' : 's'} armed${onCard ? ` · ${onCard} on card only` : ''}`}
       </span>
     </button>
   )

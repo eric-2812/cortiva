@@ -8,7 +8,7 @@ import type { TransitionType, VideoSource } from '../types'
 import { Battery, Icon, LINK_LABEL, Signal } from './Icon'
 import { Inspector } from './Inspector'
 import { Mixer } from './Mixer'
-import { Seg, fmtBytes } from './ui'
+import { OnCardTag, ON_CARD_HINT, Seg, fmtBytes } from './ui'
 
 // ------------------------------------------------------------------ tile
 
@@ -102,11 +102,16 @@ function useFit(n: number) {
 }
 
 function EmptyState() {
+  const onCard = useStore((s) => s.remotes.length)
   return (
     <div className="empty">
       <Icon name="cam" size={28} />
-      <h2>No cameras connected</h2>
-      <p>Add webcams, capture cards, phones, GoPros, Sony cameras or IP cameras, and your microphones. Every camera and mic records to its own file for editing.</p>
+      <h2>{onCard ? 'No live picture here' : 'No cameras connected'}</h2>
+      <p>
+        {onCard
+          ? `The ${onCard === 1 ? 'camera' : `${onCard} cameras`} below ${onCard === 1 ? 'records' : 'record'} on ${onCard === 1 ? 'its own card' : 'their own cards'}, so ${onCard === 1 ? 'it has' : 'they have'} no picture here. To see a camera here too, add it over USB or HDMI.`
+          : 'Add webcams, capture cards, phones, GoPros, Sony cameras or IP cameras, and your microphones. Every camera and mic records to its own file for editing.'}
+      </p>
       <div className="row">
         <button className="btn btn-primary" onClick={() => store.set({ page: 'setup', setupSection: 'devices' })}>
           <Icon name="plus" size={14} /> Add devices
@@ -402,6 +407,30 @@ function Toolbar() {
   )
 }
 
+/** Cameras paired over Bluetooth that record on their own card: kept apart, so nobody looks for their video on this computer. */
+function OnCardBar() {
+  const remotes = useStore((s) => s.remotes)
+  if (!remotes.length) return null
+  return (
+    <div className="oncard-bar" role="region" aria-label="Cameras recording on their own card">
+      <div className="oncard-head">
+        <OnCardTag />
+        <span className="oncard-why">{ON_CARD_HINT}</span>
+      </div>
+      <ul className="oncard-list">
+        {remotes.map((r) => (
+          <li key={r.id} className={r.status !== 'connected' ? 'is-down' : ''}>
+            <Icon name="camera" size={13} />
+            <b>{r.name}</b>
+            {r.recording ? <span className="t-rec is-rec">REC on card</span> : <span className="oncard-state">{r.status === 'connected' ? (r.follow ? 'Records with REC' : 'Not following REC') : r.status}</span>}
+            {r.battery !== undefined && <Battery level={r.battery} />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function LivePage() {
   const sources = useStore((s) => s.sources)
   const view = useStore((s) => s.view)
@@ -417,6 +446,7 @@ export function LivePage() {
           {view === 'focus' && <FocusView sources={sources} />}
           {view === 'switch' && <SwitchView sources={sources} />}
         </div>
+        <OnCardBar />
       </section>
       <aside className={`live-insp ${inspectorOpen ? 'is-open' : ''}`} aria-label="Camera settings">
         <Inspector />

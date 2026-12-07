@@ -3,7 +3,13 @@ import { addCardFiles, takeHasFolder, type CardFile } from '../engine/recorder'
 import { runTC, todTC } from '../engine/timecode'
 import { store, toast, useStore, type Take } from '../store'
 import { Icon } from './Icon'
-import { fmtBytes } from './ui'
+import { fmtBytes, OnCardTag } from './ui'
+
+/** Whether a card file for this camera has been brought into the take (named …_<camera>_CARD…). */
+const cardAdded = (take: Take, camera: string) => {
+  const who = `_${camera.replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '')}_CARD`
+  return take.files.some((f) => f.kind === 'card' && f.name.includes(who))
+}
 
 const KIND_LABEL = { camera: 'Camera', audio: 'Audio', program: 'Program', sidecar: 'Edit file', phone: 'Phone', card: 'Camera card' } as const
 
@@ -161,12 +167,6 @@ export function TakesPage() {
                     <dt>Markers</dt>
                     <dd className="mono">{t.markers}</dd>
                   </div>
-                  {t.onCard.length > 0 && (
-                    <div>
-                      <dt>On camera cards</dt>
-                      <dd>{t.onCard.join(', ')}</dd>
-                    </div>
-                  )}
                   <div>
                     <dt>Saved to</dt>
                     <dd className="mono">{t.dest}</dd>
@@ -190,6 +190,29 @@ export function TakesPage() {
                     </tr>
                   ))}
                 </tbody>
+                {t.onCard.length > 0 && (
+                  <tbody className="oncard-rows">
+                    <tr>
+                      <th colSpan={3} className="oncard-th">
+                        <OnCardTag /> Saved on the camera, not on this computer
+                      </th>
+                    </tr>
+                    {t.onCard.map((name) => (
+                      <tr key={name}>
+                        <td>
+                          <b>{name}</b>
+                          <small>
+                            {cardAdded(t, name)
+                              ? 'Its card file has been added to this take above.'
+                              : 'Its video for this take is on the camera’s memory card. Copy it from the card, then add it with the button below.'}
+                          </small>
+                        </td>
+                        <td>Camera card</td>
+                        <td className="num mono">{cardAdded(t, name) ? 'Added' : 'On card'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                )}
               </table>
               <CardImport take={t} />
             </section>

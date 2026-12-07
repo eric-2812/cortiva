@@ -133,3 +133,14 @@ export function fmtBytes(b: number) {
   if (b < 1024 * 1024 * 1024) return `${(b / 1024 / 1024).toFixed(1)} MB`
   return `${(b / 1024 / 1024 / 1024).toFixed(2)} GB`
 }
+
+/** For cameras that record only on their own memory card: their video is not on this computer. */
+export const ON_CARD_HINT = 'This camera records on its own memory card. Its video is not saved on this computer: copy it from the card after the shoot.'
+
+export function OnCardTag() {
+  return (
+    <span className="tag tag-card" title={ON_CARD_HINT}>
+      On card only
+    </span>
+  )
+}

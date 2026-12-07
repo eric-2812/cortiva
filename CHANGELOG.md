@@ -2,6 +2,16 @@
 
 Every version is its own release on GitHub. Each version's section below is what its release notes say.
 
+## 0.19.0-beta — 7 Dec 2026
+
+### "On card only" cameras are shown apart
+A GoPro or Sony paired over Bluetooth records on its own memory card, not on this computer. Cortiva now says so wherever that camera appears, so nobody thinks their video wasn't saved:
+- **Live:** these cameras have their own strip under the camera picture, marked **On card only**. It shows whether each one is recording on its card and its battery. If they are your only cameras, the screen says there's no live picture here and why, instead of "No cameras connected".
+- **REC button:** it counts them as "on card only".
+- **When a take ends,** a message says which cameras kept their video on their card and how to bring it in. It stays on screen longer than the others.
+- **Takes:** each take lists these cameras separately, under "Saved on the camera, not on this computer". Once you add the card file to the take, the row says **Added**.
+- **Setup → Devices:** the connected list and the GoPro and Sony tabs mark them **On card only**.
+
 ## 0.18.0-beta — 6 Dec 2026
 
 ### More cameras

@@ -339,6 +339,10 @@ class Recorder {
     await Promise.all(this.sinks.map((s) => s.close()))
     const n = take.files.length
     toast(`Take ${take.number} saved: ${n} files → ${take.dest}`, 'good')
+    if (take.onCard.length) {
+      const many = take.onCard.length > 1
+      toast(`${take.onCard.join(', ')} recorded on ${many ? 'their own cards' : 'its own card'} only — that video is on the camera, not on this computer. Copy it from the card, then add it to the take in Takes.`, 'info', 12000)
+    }
     this.take = null
     this.tracks = []
     store.set((s) => ({
